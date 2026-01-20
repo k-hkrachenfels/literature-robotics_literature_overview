@@ -1,0 +1,534 @@
+
+\title{Literature Overview for Neural Architecture in Robotics}
+\author{ 
+        Karl-Heinz Krachenfels\\
+        Munich, Germany 
+}
+\date{\today}
+
+%\documentclass[11pt]{article}
+\documentclass[11pt,twocolumn]{article}
+\usepackage[unicode]{hyperref}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage[section]{placeins}
+\usepackage{listings}  
+%\usepackage{apalike}
+\usepackage{natbib}
+\bibpunct{(}{)}{;}{a}{,}{,}
+\begin{document}
+\tableofcontents
+\newpage
+\maketitle
+
+\begin{abstract} \noindent Literature Overview for Neural Architecture in Robotics \end{abstract}
+
+
+% ---------------------------------------------------------
+% PART 1
+% ---------------------------------------------------------
+\section{Reinforcement Learning as Sequence Modeling}
+\textit{Focus: Treating actions like words – Discrete}
+
+\subsection{The Foundation (Decision Transformer)}
+\cite{chen2021decision} introduce the \textbf{Decision Transformer}.
+\begin{itemize}
+    \item \textbf{Mechanism:} Treats RL as a conditional sequence modeling problem. Instead of maximizing a value function, it trains a GPT-like architecture to output actions based on a history of states and a \textit{target return} (Return-to-Go).
+    \item \textbf{Relevance:} It proved that simple supervised learning (``mimicking'' successful trajectories) conditioned on desired outcomes is sufficient to match standard RL benchmarks, eliminating the need for complex bootstrapping.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2106.01345}
+    \item \textbf{BibTeX Key:} \texttt{chen2021decision}
+\end{itemize}
+Reinforcement learning (RL) is typically concerned with estimating stationary policies or single-step models, leveraging the Markov property to factorize problems in time. However, we can also view RL as a generic sequence modeling problem, with the goal being to produce a sequence of actions that leads to a sequence of high rewards. Viewed in this way, it is tempting to consider whether high-capacity sequence prediction models that work well in other domains, such as natural language processing, can also provide effective solutions to the RL problem. To this end, we explore how RL can be tackled with the tools of sequence modeling, using a Transformer architecture to model distributions over trajectories and repurposing beam search as a planning algorithm. Framing RL as a sequence modeling problem simplifies a range of design decisions, allowing us to dispense with many of the components common in offline RL algorithms. We demonstrate the flexibility of this approach across long-horizon dynamics prediction, imitation learning, goal-conditioned RL, and offline RL. Further, we show that this approach can be combined with existing model-free algorithms to yield a state-of-the-art planner in sparse-reward, long-horizon tasks.
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/chen2021decision.png}
+    \caption{From \cite{chen2021decision} }
+\end{figure}
+
+\subsection{Model-Based Sequence Planning (Trajectory Transformer)}
+\cite{janner2021offlinereinforcementlearningbig} propose the \textbf{Trajectory Transformer}.
+\begin{itemize}
+    \item \textbf{Mechanism:} Unlike the model-free Decision Transformer, this model learns the joint distribution of states, actions, and rewards. It effectively learns a world model and uses \textbf{Beam Search} to plan into the future.
+    \item \textbf{Relevance:} It solves the ``blindness'' of the Decision Transformer. By simulating multiple potential futures (planning), it avoids the pitfalls of greedy action selection in long-horizon tasks.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2106.02039}
+    \item \textbf{BibTeX Key:} \texttt{janner2021offline}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/janner_trajectory_transformer.png}
+    \caption{The Trajectory Transformer trains on sequences of (autoregressively dis-
+cretized) states, actions, and rewards. Planning with the Trajectory Transformer mirrors the sampling
+procedure used to generate sequences from a language model. From \cite{janner2021offlinereinforcementlearningbig} }
+\end{figure}
+
+\subsection{Stitching & Value Learning (Implicit Q-Learning)}
+\cite{kostrikov2022iql} present \textbf{Implicit Q-Learning (IQL)}.
+\begin{itemize}
+    \item \textbf{Mechanism:} Performs value learning using \textbf{expectile regression} to estimate the value of the best actions \textit{within the data support}, without querying out-of-distribution actions.
+    \item \textbf{Relevance:} While not a Transformer, it is the mathematical benchmark for stitching suboptimal trajectories into optimal ones. It serves as the baseline that sequence models must beat.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2110.06169}
+    \item \textbf{BibTeX Key:} \texttt{kostrikov2022iql}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/kostrikov2022iql.png}
+    \caption{From \cite{kostrikov2022iql} }
+\end{figure}
+
+
+\subsection{Autoregressive Value Learning (Q-Transformer)}
+\cite{chebotar2023qtransformer} introduce the \textbf{Q-Transformer}.
+\begin{itemize}
+    \item \textbf{Mechanism:} Combines Transformer scalability with Q-Learning (Bellman updates). It discretizes the action space and learns a Q-function autoregressively to select optimal tokens.
+    \item \textbf{Relevance:} It addresses the Decision Transformer's lack of a notion of ``optimality.'' By integrating value maximization, it enables the Transformer to perform stitching rather than just imitation.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2309.16596}
+    \item \textbf{BibTeX Key:} \texttt{chebotar2023qtransformer}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/chebotar2023qtransformer.png}
+    \caption{From \cite{chebotar2023qtransformer} }
+\end{figure}
+
+\subsection{Large-Scale Vision-Language-Action Generalization}
+\cite{brohan2023rt2} introduce \textbf{RT-2}.
+\begin{itemize}
+    \item \textbf{Mechanism:} A massive VLM fine-tuned to output robot actions directly as tokens, alongside text, trained on internet-scale data.
+    \item \textbf{Relevance:} Demonstrates that the simple sequence modeling approach becomes viable if the model is large enough, exhibiting ``emergent generalization'' to new objects and commands.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2307.15818}
+    \item \textbf{BibTeX Key:} \texttt{brohan2023rt2}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/brohan2023rt2.png}
+    \caption{From \cite{brohan2023rt2} }
+\end{figure}
+
+
+\subsection{The Open Source Backbone (Octo)}
+\cite{octo2024octo} introduce \textbf{Octo}.
+\begin{itemize}
+    \item \textbf{Mechanism:} A transformer-based diffusion policy trained on the massive Open X-Embodiment dataset (800k trajectories). It supports flexible observation and action spaces through a block-wise attention mechanism.
+    \item \textbf{Relevance:} Unlike proprietary models (RT-2), Octo serves as the open-source foundation ("The Llama of Robotics"), allowing researchers to fine-tune a powerful generalist policy on small custom datasets.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2405.12213}
+    \item \textbf{BibTeX Key:} \texttt{octo2024octo}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/octo2024octo.png}
+    \caption{From \cite{octo2024octo} }
+\end{figure}
+
+
+\subsection{The State-of-the-Art VLA (OpenVLA)}
+\cite{kim2024openvla} present \textbf{OpenVLA}.
+\begin{itemize}
+    \item \textbf{Mechanism:} A 7B-parameter VLA built by fine-tuning Llama 2 on robot datasets. It quantizes the model to run efficiently on consumer GPUs while maintaining high performance.
+    \item \textbf{Relevance:} Demonstrated that standard LLM architectures can be directly fine-tuned for control without complex architectural changes, outperforming larger closed models like RT-2-X in generalizability.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2406.09246}
+    \item \textbf{BibTeX Key:} \texttt{kim2024openvla}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/kim2024openvla.png}
+    \caption{From \cite{kim2024openvla} }
+\end{figure}
+
+
+
+%---------------------------------------------------------
+% PART 2
+%---------------------------------------------------------
+\section{Generative Control (The Diffusion and Flow Paradigm)}
+\textit{Focus: Treating actions like video/physics – Continuous}
+
+
+\subsection{Global Trajectory Generation (Diffuser)}
+\cite{janner2022planning} propose \textbf{Diffuser}.
+\begin{itemize}
+    \item \textbf{Mechanism:} Instead of predicting tokens sequentially, the entire trajectory is treated as an image and generated iteratively via a diffusion process.
+    \item \textbf{Relevance:} Ensures global consistency. Because the path is planned ``holistically'' rather than step-by-step, it excels at solving mazes and avoiding dead ends.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2205.09991}
+    \item \textbf{BibTeX Key:} \texttt{janner2022planning}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/janner2022planning.png}
+    \caption{From \cite{janner2022planning} }
+\end{figure}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/janner2022planning2.png}
+    \caption{From \cite{janner2022planning} }
+\end{figure}
+
+
+
+\subsection{Multimodal Action Policies (Diffusion Policy)}
+\cite{chi2023diffusion} present \textbf{Diffusion Policy}.
+\begin{itemize}
+    \item \textbf{Mechanism:} Represents the robot's policy as a conditional diffusion process, denoising random noise into a sequence of actions.
+    \item \textbf{Relevance:} Solves the \textbf{multimodality problem} (e.g., passing an obstacle on the left OR right). It prevents the ``averaged action'' failure common in standard regression models.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2303.04137}
+    \item \textbf{BibTeX Key:} \texttt{chi2023diffusion}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/chi2023diffusion.png}
+    \caption{From \cite{chi2023diffusion} }
+\end{figure}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/chi2023diffusion2.png}
+    \caption{From \cite{chi2023diffusion} }
+\end{figure}
+
+
+\subsection{Reinforcement Learning with Diffusion (DPPO)}
+\cite{ren2024dppo} introduce \textbf{DPPO (Diffusion Policy Policy Optimization)}.
+\begin{itemize}
+    \item \textbf{Mechanism:} Extends the Diffusion Policy framework by treating the iterative denoising process as a multi-step decision process (MDP) itself. It uses Proximal Policy Optimization (PPO) to fine-tune the diffusion model based on environment rewards, rather than just imitating demonstrations.
+    \item \textbf{Relevance:} Solves the limitation that standard Diffusion Policies cannot improve beyond their training data. DPPO allows the robot to learn from trial and error (RL) while retaining the stability and multimodal capabilities of diffusion, effectively enabling "Self-Improvement" for foundation models.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2409.00588}
+    \item \textbf{BibTeX Key:} \texttt{ren2024dppo}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/ren2024dppo.png}
+    \caption{From \cite{ren2024dppo} }
+\end{figure}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/ren2024dppo2.png}
+    \caption{From \cite{ren2024dppo} }
+\end{figure}
+
+\subsection{The Mathematical Basis (Flow Matching)}
+\cite{lipman2023flow} define \textbf{Flow Matching for Generative Modeling}.
+\begin{itemize}
+    \item \textbf{Mechanism:} Defines a method to transform a simple probability distribution into a complex one via a ``flow,'' providing a straighter, more efficient generation path than standard diffusion.
+    \item \textbf{Relevance:} The theoretical backbone that makes modern, high-speed architectures like $\pi_0$ computationally feasible.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2210.02747}
+    \item \textbf{BibTeX Key:} \texttt{lipman2023flow}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/lipman2023flow.png}
+    \caption{From \cite{lipman2023flow} }
+\end{figure}
+
+
+
+% ---------------------------------------------------------
+% PART 3
+% ---------------------------------------------------------
+\section{World Models & Simulation }
+\textit{Focus: Learning the environment}
+
+\subsection{Reality-to-Simulation Transfer ((UniSim, Gaussian Splatting))}
+\cite{yang2023unisim} present \textbf{UniSim}.
+\begin{itemize}
+    \item \textbf{Mechanism:} Builds an interactive simulator from recorded video data, allowing a static dataset to become a playable environment.
+    \item \textbf{Relevance:} Enables robots to practice in a realistic ``dream'' environment created from real-world footage, solving the data scarcity problem.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2308.01889}
+    \item \textbf{BibTeX Key:} \texttt{yang2023unisim}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/yang2023unisim.png}
+    \caption{From \cite{yang2023unisim} }
+\end{figure}
+
+
+\subsection{Learning Inside the dream (DayDreamer)}
+\cite{wu2023daydreamer} introduce \textbf{DayDreamer}.
+\begin{itemize}
+    \item \textbf{Mechanism:} Uses the ``Dreamer'' architecture to learn a world model and trains the policy entirely within that latent imagination.
+    \item \textbf{Relevance:} Proves that \textbf{System 2} thinking (planning inside a model) is vastly more sample-efficient than \textbf{System 1} (trial and error in the real world).
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2206.14176}
+    \item \textbf{BibTeX Key:} \texttt{wu2023daydreamer}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/wu2023daydreamer.png}
+    \caption{From \cite{wu2023daydreamer} }
+\end{figure}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/wu2023daydreamer2.png}
+    \caption{From \cite{wu2023daydreamer} }
+\end{figure}
+
+
+\subsection{Generative Interactive Worlds (Genie)}
+\cite{bruce2024genie} introduce \textbf{Genie (Generative Interactive Environments)}.
+\begin{itemize}
+    \item \textbf{Mechanism:} A generative world model trained purely on unlabeled internet videos (e.g., platformer games). It learns to discretize video frames into tokens and predicts future frames based on latent actions, effectively creating a playable simulation from passive video.
+    \item \textbf{Relevance:} A paradigm shift showing that "actions" can be inferred purely from video data without explicit labels, enabling infinite data scaling for world model training.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2402.15391}
+    \item \textbf{BibTeX Key:} \texttt{bruce2024genie}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/bruce2024genie.png}
+    \caption{From \cite{bruce2024genie} }
+\end{figure}
+
+\subsection{Auto-Curriculum (GenSim)}
+\cite{wang2023gensim} propose \textbf{GenSim}.
+\begin{itemize}
+    \item \textbf{Mechanism:} Uses LLMs to automatically write simulation code and design environments/tasks.
+    \item \textbf{Relevance:} Automates the creation of training curricula, effectively building the ``gym'' for the robot to train in without human engineering.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2310.01361}
+    \item \textbf{BibTeX Key:} \texttt{wang2023gensim}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/wang2023gensim.png}
+    \caption{From \cite{wang2023gensim} }
+\end{figure}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/wang2023gensim2.png}
+    \caption{From \cite{wang2023gensim} }
+\end{figure}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/wang2023gensim3.png}
+    \caption{From \cite{wang2023gensim} }
+\end{figure}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/wang2023gensim4.png}
+    \caption{From \cite{wang2023gensim} }
+\end{figure}
+
+\subsection{Instant Digital Twins}
+\cite{kerbl20233d} introduce \textbf{3D Gaussian Splatting}.
+\begin{itemize}
+    \item \textbf{Mechanism:} A rasterization technique that allows for real-time, photorealistic rendering of 3D scenes derived from 2D images.
+    \item \textbf{Relevance:} Enables the creation of ``Instant Digital Twins.'' A robot can scan a room, and within minutes, a photorealistic simulation is available for training or planning.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2308.04079}
+    \item \textbf{BibTeX Key:} \texttt{kerbl20233d}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/kerbl20233d.png}
+    \caption{From \cite{kerbl20233d} }
+\end{figure}
+
+
+\subsection{Massively Parallel Physics Simulation (Isaac Lab)}
+\cite{nvidia2025isaaclab} introduce \textbf{NVIDIA Isaac Lab}.
+\begin{itemize}
+    \item \textbf{Mechanism:} A lightweight, GPU-accelerated simulation application built on Isaac Sim and Omniverse. It enables training thousands of robot instances in parallel (massively parallel RL) with photorealistic rendering and precise physics.
+    \item \textbf{Relevance:} Represents the shift from ``Real-World Data'' to ``Sim-to-Real'' at scale. Unlike neural simulators (UniSim), it relies on ground-truth physics to generate infinite training data for foundation models like GR00T.
+    \item \textbf{Link:} \url{https://arxiv.org/pdf/2511.04831}
+    \item \textbf{BibTeX Key:} \texttt{nvidia2025isaaclab}
+\end{itemize}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/nvidia2025isaaclab.png}
+    \caption{From \cite{nvidia2025isaaclab}}
+\end{figure}
+
+% =========================================================
+% PART 4: HIERARCHICAL FOUNDATION MODELS (SYSTEM 1 & 2)
+% =========================================================
+\section{Hierarchical Foundation Models (System 1 \& 2)}
+\textit{(Focus: Bridging Reasoning and High-Frequency Control)}
+
+\subsection{The Need for Hierarchy}
+Current research suggests a convergence towards dual-system architectures, inspired by Kahneman's ``Thinking, Fast and Slow.'' While VLMs (Chapter 1) provide semantic reasoning (System 2), they are too slow for real-time control. Conversely, Diffusion Policies (Chapter 2) offer precise low-level control (System 1) but lack long-horizon planning capabilities.
+
+
+\subsection{Text-Conditioned Hierarchies (SayCan / RT-Trajectory)}
+\cite{ahn2022saycan} (SayCan) and \cite{gu2023rttrajectory} demonstrate early hierarchical approaches where the interface between System 2 and System 1 is explicit (Natural Language or 2D Sketches).
+\begin{itemize}
+    \item \textbf{Mechanism:} The VLM acts as a high-level planner, outputting discrete sub-goals (e.g., ``Pick up the apple''). A separate low-level policy executes these goals.
+    \item \textbf{Limitation:} The information bandwidth is low (language is ambiguous) and inference speed is limited by the VLM.
+\end{itemize}
+
+\subsection{Grounding Language in Affordances (SayCan)}
+\cite{ahn2022saycan} introduce \textbf{SayCan}.
+\begin{itemize}
+    \item \textbf{Mechanism:} The LLM suggests steps (``Walk to apple''), while a value function estimates the probability of success (Affordance). The system executes the action maximizing both semantic relevance and physical feasibility.
+    \item \textbf{Explainability:} It provides a ranked list of decisions. It clarifies whether a refusal to act is due to a lack of understanding (low LLM score) or physical impossibility (low Affordance score).
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2204.01691}
+    \item \textbf{BibTeX Key:} \texttt{ahn2022saycan}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/ahn2022saycan.png}
+    \caption{From \cite{ahn2022saycan} }
+\end{figure}
+
+\subsection{Latent-Conditioned Hierarchies (GR00T)}
+\cite{nvidia2026gr00t} introduce \textbf{GR00T N1}, representing the state-of-the-art in tightly coupled hierarchies.
+\begin{itemize}
+    \item \textbf{Mechanism:} Instead of text, the System 2 module (Eagle-2 VLM) passes dense, \textbf{middle-layer embeddings} directly to the System 1 module (Flow Matching Policy) via cross-attention.
+    \item \textbf{Relevance:} This allows the "Brain" to guide the "Body" with rich semantic nuances that cannot be expressed in text, while maintaining 50Hz control frequency via the efficient Flow Matching decoder.
+    \item \textbf{BibTeX Key:} \texttt{nvidia2026gr00t}
+\end{itemize}
+
+
+\subsection{Humanoid Foundation Models (Project GROOT)}
+\cite{nvidia2025grootn1openfoundation} present \textbf{GROOT N1 OpenFoundation}.
+\begin{itemize}
+    \item \textbf{Mechanism:} A general-purpose foundation model for humanoid robots. It acts as a multimodal VLA, taking language, video, and demonstration history as input to output complex motor control for bipedal locomotion and manipulation.
+    \item \textbf{Relevance:} Demonstrates the convergence of Large Language Models and Control. It specifically leverages the ``Sim-to-Real'' pipeline (trained in Isaac Lab) to solve the data scarcity problem for humanoid hardware.
+
+    GROOT N1 was trained on an expansive humanoid dataset, complemented by synthetic data generated using the components of the NVIDIA Isaac GR00T Blueprint and internet-scale video data. It is adaptable through post-training for specific embodiments, tasks, and environments. A subset of this data is now freely available to the developer community through the open-source NVIDIA physical AI dataset on Hugging Face.
+
+    GROOT N1 model architecture 
+    GROOT N1 features a dual-system architecture inspired by human cognition, consisting of the following complementary components:
+
+    \textbf{Vision-Language Model (System 2)}: This methodical thinking system is based on NVIDIA-Eagle with SmolLM-1.7B. It interprets the environment through vision and language instructions, enabling robots to reason about their environment and instructions, and plan the right actions.
+    \textbf{Diffusion Transformer (System 1)}: This action model generates continuous actions to control the robot’s movements, translating the action plan made by System 2 into precise, continuous robot movements. 
+These systems are tightly coupled, enabling them to be optimized together during post-training.  
+
+    \item \textbf{Link Nvidia Groot Website:} \url{https://developer.nvidia.com/project-groot}
+    \item \textbf{Link Paper:} \url{https://arxiv.org/pdf/2503.14734}
+    \item \textbf{BibTeX Key:} \texttt{nvidia2025grootn1openfoundation}
+\end{itemize}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/nvidia2025groot.png}
+    \caption{From \cite{nvidia2025grootn1openfoundation}}
+\end{figure}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/nvidia2025groot2.png}
+    \caption{From \cite{nvidia2025grootn1openfoundation}}
+\end{figure}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/nvidia2025groot3.png}
+    \caption{From \cite{nvidia2025grootn1openfoundation}}
+\end{figure}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/nvidia2025groot4.png}
+    \caption{From \cite{nvidia2025grootn1openfoundation}}
+\end{figure}
+
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/nvidia2026gr00t.png}
+    \caption{System 1 (Flow) and System 2 (VLM) integration in GR00T \cite{nvidia2026gr00t}}
+\end{figure}
+
+\subsection{End-to-End Hierarchies ($\pi_0$)}
+While discussed in Chapter 2, \cite{black2024pi0} ($\pi_0$) can also be viewed as a monolithic implementation of this hierarchy, where the VLM and Flow-Decoder are trained jointly end-to-end, blurring the line between the two systems.
+
+\subsection{State-of-the-Art Continuous Control (pi-Zero)}
+\cite{black2024pi0} introduce \textbf{$\pi_0$ (Pi-Zero)}.
+\begin{itemize}
+    \item \textbf{Mechanism:} A VLA model utilizing \textbf{Flow Matching} (a generalization of diffusion) to output continuous, high-frequency (50Hz) actions.
+    \item \textbf{Relevance:} Represents the current SOTA in general-purpose robot foundation models, moving beyond discrete tokenization toward smooth, continuous control.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2410.24164}
+    \item \textbf{BibTeX Key:} \texttt{black2024pi0}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/black2024pi0.png}
+    \caption{From \cite{black2024pi0} }
+\end{figure}
+% ---------------------------------------------------------
+% PART 5
+% ---------------------------------------------------------
+\section{Explainability (XAI)}
+\textit{Making the Black Box transparent through code, maps, and reasoning.}
+
+
+\subsection{Code as Policies}
+\cite{liang2023code} propose \textbf{Code as Policies}.
+\begin{itemize}
+    \item \textbf{Mechanism:} An LLM translates natural language commands into executable Python function calls (e.g., \texttt{robot.pick(block\_a)}).
+    \item \textbf{Explainability:} The output is human-readable code. Logic errors are immediately visible and verifiable before execution, offering the highest level of transparency for engineers.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2209.07753}
+    \item \textbf{BibTeX Key:} \texttt{liang2023code}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/liang2023code.png}
+    \caption{From \cite{liang2023code} }
+\end{figure}
+
+
+
+
+\subsection{Visual Value Maps (VoxPoser)}
+\cite{wen2023voxposer} present \textbf{VoxPoser}.
+\begin{itemize}
+    \item \textbf{Mechanism:} The model generates code that projects a 3D heatmap into the scene: green for targets, red for obstacles. A planner then navigates this value map.
+    \item \textbf{Explainability:} The robot's ``thought process'' is visualized as a colored cloud in the camera feed. Mistakes (e.g., hitting a vase) can be visually debugged by checking if the vase was correctly marked as ``red.''
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2307.05973}
+    \item \textbf{BibTeX Key:} \texttt{wen2023voxposer}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/wen2023voxposer.png}
+    \caption{From \cite{wen2023voxposer} }
+\end{figure}
+
+\subsection{Embodied Multimodal Reasoning}
+\cite{driess2023palme} introduce \textbf{PaLM-E}.
+\begin{itemize}
+    \item \textbf{Mechanism:} Injects sensor data (images, state vectors) directly as tokens into the LLM, allowing it to process physical reality alongside text.
+    \item \textbf{Explainability:} Enables \textbf{Chain-of-Thought (CoT)} prompting. The robot outputs an internal monologue (\textit{``I see a sponge... it is an obstacle... I must move around it''}), making the reasoning trace explicit.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2303.03378}
+    \item \textbf{BibTeX Key:} \texttt{driess2023palme}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/driess2023palme.png}
+    \caption{From \cite{driess2023palme} }
+\end{figure}
+
+
+\subsection{Causal Interpretability}
+\cite{zheng2022causal} propose the \textbf{Causal Decision Transformer}.
+\begin{itemize}
+    \item \textbf{Mechanism:} Forces the Decision Transformer to learn explicit causal structures rather than just correlations.
+    \item \textbf{Explainability:} Enables counterfactual reasoning (``What would have happened if I turned left?''). It allows the model to generate alternative trajectory rollouts to justify its choices.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2206.13947}
+    \item \textbf{BibTeX Key:} \texttt{zheng2022causal}
+\end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/zheng2022causal.png}
+    \caption{From \cite{zheng2022causal} }
+\end{figure}
+
+% =========================================================
+% PART 6: THE DATA ENGINE & EVALUATION
+% =========================================================
+\section{The Data Engine \& Evaluation}
+\textit{(Focus: Scaling Laws, Datasets, and Benchmarks)}
+
+\subsection{The ImageNet Moment (Open X-Embodiment)}
+\cite{openx2023rtx} introduce the \textbf{Open X-Embodiment Dataset}.
+\begin{itemize}
+    \item \textbf{Mechanism:} Aggregates data from 22 different robot embodiments and 60 labs into a standardized format, comprising over 1 million real-world trajectories. Trains the \textbf{RT-X} foundation model.
+    \item \textbf{Relevance:} Represents the ``ImageNet Moment'' for robotics. It moves the field from training on small, single-lab datasets to massive, cross-embodiment generalization.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2310.08864}
+    \item \textbf{BibTeX Key:} \texttt{openx2023rtx}
+\end{itemize}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/openx2023rtx.png}
+    \caption{From \cite{openx2023rtx}}
+\end{figure}
+
+\subsection{Benchmarking Generalization (ManiSkill2)}
+\cite{gu2023maniskill2} present \textbf{ManiSkill2}.
+\begin{itemize}
+    \item \textbf{Mechanism:} A large-scale simulation benchmark featuring over 2,000 object variations and diverse rigid/soft-body manipulation tasks. It specifically tests out-of-distribution (OOD) generalization.
+    \item \textbf{Relevance:} serves as the standard ``Unit Test'' for generalist agents, ensuring they don't just memorize specific object geometries but actually learn physical skills.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2302.04659}
+    \item \textbf{BibTeX Key:} \texttt{gu2023maniskill2}
+\end{itemize}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/gu2023maniskill2.png}
+    \caption{From \cite{gu2023maniskill2}}
+\end{figure}
+
+\subsection{Benchmarking Knowledge Transfer (LIBERO)}
+\cite{liu2023libero} introduce \textbf{LIBERO}.
+\begin{itemize}
+    \item \textbf{Mechanism:} A benchmark suite designed specifically for \textit{Lifelong Learning}. It organizes tasks to test how well an agent can transfer knowledge from Task A to Task B (Forward Transfer) without forgetting Task A (Catastrophic Forgetting).
+    \item \textbf{Relevance:} Crucial for evaluating ``Generalist'' models. It proves whether a foundation model is actually getting smarter with more data or just overwriting its previous knowledge.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2306.03310}
+    \item \textbf{BibTeX Key:} \texttt{liu2023libero}
+\end{itemize}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/liu2023libero.png}
+    \caption{From \cite{liu2023libero}}
+\end{figure}
+
+
+%\bibliographystyle{abbrv}
+\bibliographystyle{abbrvnat}
+%\bibliographystyle{plainnat} 
+% or try abbrvnat or unsrtnat
+
+\bibliography{../mybib}
+
+\end{document}
+
+  
