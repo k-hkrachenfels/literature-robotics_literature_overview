@@ -208,7 +208,7 @@ procedure used to generate sequences from a language model. From \cite{janner202
 % ---------------------------------------------------------
 % PART 3
 % ---------------------------------------------------------
-\section{World Models & Simulation }
+\section{World Models \& Simulation }
 \textit{Focus: Learning the environment}
 
 \subsection{Reality-to-Simulation Transfer ((UniSim, Gaussian Splatting))}
@@ -325,32 +325,33 @@ Current research suggests a convergence towards dual-system architectures, inspi
     \item \textbf{Mechanism:} The VLM acts as a high-level planner, outputting discrete sub-goals (e.g., ``Pick up the apple''). A separate low-level policy executes these goals.
     \item \textbf{Limitation:} The information bandwidth is low (language is ambiguous) and inference speed is limited by the VLM.
 \end{itemize}
-
-\subsection{Grounding Language in Affordances (SayCan)}
-\cite{ahn2022saycan} introduce \textbf{SayCan}.
-\begin{itemize}
-    \item \textbf{Mechanism:} The LLM suggests steps (``Walk to apple''), while a value function estimates the probability of success (Affordance). The system executes the action maximizing both semantic relevance and physical feasibility.
-    \item \textbf{Explainability:} It provides a ranked list of decisions. It clarifies whether a refusal to act is due to a lack of understanding (low LLM score) or physical impossibility (low Affordance score).
-    \item \textbf{Link:} \url{https://arxiv.org/abs/2204.01691}
-    \item \textbf{BibTeX Key:} \texttt{ahn2022saycan}
-\end{itemize}
 \begin{figure}[htbp]
     \includegraphics[width=0.5\textwidth]{images/ahn2022saycan.png}
     \caption{From \cite{ahn2022saycan} }
 \end{figure}
 
-\subsection{Latent-Conditioned Hierarchies (GR00T)}
-\cite{nvidia2026gr00t} introduce \textbf{GR00T N1}, representing the state-of-the-art in tightly coupled hierarchies.
+
+\subsection{End-to-End Hierarchies ($\pi_0$)}
+While the Flow Matching mechanism of \cite{black2024pi0} ($\pi_0$) was introduced in Chapter 2, its architecture represents a distinct alternative to the modular hierarchy of GR00T.
 \begin{itemize}
-    \item \textbf{Mechanism:} Instead of text, the System 2 module (Eagle-2 VLM) passes dense, \textbf{middle-layer embeddings} directly to the System 1 module (Flow Matching Policy) via cross-attention.
-    \item \textbf{Relevance:} This allows the "Brain" to guide the "Body" with rich semantic nuances that cannot be expressed in text, while maintaining 50Hz control frequency via the efficient Flow Matching decoder.
-    \item \textbf{BibTeX Key:} \texttt{nvidia2026gr00t}
+    \item \textbf{Mechanism:} Rather than separating reasoning (System 2) and control (System 1) into distinct networks, $\pi_0$ fine-tunes a massive VLM (PaliGemma) \textbf{jointly} with the Flow Matching action decoder.
+    \item \textbf{Distinction:} Unlike modular approaches where the VLM often remains frozen or acts as a high-level planner, $\pi_0$ is trained \textbf{end-to-end}. This means gradients from the physical control tasks are backpropagated into the VLM parameters, forcing the language model to learn physical dynamics directly, effectively fusing System 1 and System 2 into a single, monolithic weight space.
+    A VLA model utilizing \textbf{Flow Matching} (a generalization of diffusion) to output continuous, high-frequency (50Hz) actions.
+    \item \textbf{Relevance:} Represents the 2025 SOTA in general-purpose robot foundation models, moving beyond discrete tokenization toward smooth, continuous control.
+    \item \textbf{Link:} \url{https://arxiv.org/abs/2410.24164}
+    \item \textbf{BibTeX Key:} \texttt{black2024pi0}
 \end{itemize}
+\begin{figure}[htbp]
+    \includegraphics[width=0.5\textwidth]{images/black2024pi0.png}
+    \caption{From \cite{black2024pi0} }
+\end{figure}
 
 
-\subsection{Humanoid Foundation Models (Project GROOT)}
-\cite{nvidia2025grootn1openfoundation} present \textbf{GROOT N1 OpenFoundation}.
+\subsection{Latent-Conditioned Hierarchies (GR00T)}
+\cite{nvidia2025grootn1openfoundation} introduce \textbf{GR00T N1}, representing the state-of-the-art in tightly coupled hierarchies.
 \begin{itemize}
+        \item \textbf{Mechanism:} Instead of text, the System 2 module (Eagle-2 VLM) passes dense, \textbf{middle-layer embeddings} directly to the System 1 module (Flow Matching Policy) via cross-attention.
+    \item \textbf{Relevance:} This allows the "Brain" to guide the "Body" with rich semantic nuances that cannot be expressed in text, while maintaining 50Hz control frequency via the efficient Flow Matching decoder.
     \item \textbf{Mechanism:} A general-purpose foundation model for humanoid robots. It acts as a multimodal VLA, taking language, video, and demonstration history as input to output complex motor control for bipedal locomotion and manipulation.
     \item \textbf{Relevance:} Demonstrates the convergence of Large Language Models and Control. It specifically leverages the ``Sim-to-Real'' pipeline (trained in Isaac Lab) to solve the data scarcity problem for humanoid hardware.
 
@@ -389,29 +390,126 @@ These systems are tightly coupled, enabling them to be optimized together during
 \end{figure}
 
 
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.5\textwidth]{images/nvidia2026gr00t.png}
-    \caption{System 1 (Flow) and System 2 (VLM) integration in GR00T \cite{nvidia2026gr00t}}
-\end{figure}
 
-\subsection{End-to-End Hierarchies ($\pi_0$)}
-While discussed in Chapter 2, \cite{black2024pi0} ($\pi_0$) can also be viewed as a monolithic implementation of this hierarchy, where the VLM and Flow-Decoder are trained jointly end-to-end, blurring the line between the two systems.
+This is a crucial topic. In 2026, the focus has shifted from "How do we train a model?" to "How do we specialize this massive generalist model for my specific factory/robot/kitchen?"
 
-\subsection{State-of-the-Art Continuous Control (pi-Zero)}
-\cite{black2024pi0} introduce \textbf{$\pi_0$ (Pi-Zero)}.
+This process is called Post-Training or Fine-Tuning.
+
+Here is the detailed analysis of how this works for the two architectures, followed by the LaTeX code to add this as a new section (I recommend adding this as Part 5 or Part 6, moving XAI to the end).
+
+Analysis: Adaptation Strategies (
+π
+0
+π 
+0
+​	
+ 
+ vs. GR00T)
+The fundamental difference lies in their architecture: Monolithic (
+π
+0
+π 
+0
+​	
+ 
+) vs. Modular (GR00T).
+
+1. Adaptation to Specific Robots (Embodiment)
+π
+0
+π 
+0
+​	
+ 
+ (Monolithic): Uses Co-Training or LoRA.
+Since the model is one giant block, you cannot easily swap out the "arms". You usually fine-tune the whole model (or a LoRA adapter) on a dataset that mixes the new robot's data with the original data to prevent it from "forgetting" physics.
+Technique: Action Head Fine-Tuning. Sometimes only the very last layer (the projection to motor commands) is retrained, while the VLM stays frozen.
+GR00T (Modular): Uses Component Swapping.
+The "Brain" (System 2) is universal. The "Body" (System 1) is specific.
+To adapt GR00T to a new humanoid (e.g., Tesla Optimus vs. Boston Dynamics Atlas), you often freeze System 2 and completely retrain System 1. This is much faster and safer than retraining a monolithic VLM.
+2. Adaptation to Specific Tasks (Skills)
+π
+0
+π 
+0
+​	
+ 
+: Instruction Tuning.
+You show the model 50 demos of "folding a shirt". You update the model weights to minimize the prediction error for these specific tokens.
+GR00T: Reward-Based Fine-Tuning (RL).
+Since GR00T is built for humanoids (balance is key), simple imitation often fails. Post-training often uses DPPO (RL with Diffusion) in simulation (Isaac Lab). The robot tries the task, fails, and the gradients update the policy to maximize a reward function.
+3. Adaptation to Environments (Sim-to-Real)
+π
+0
+π 
+0
+​	
+ 
+: relies on Visual Domain Randomization during pre-training. For post-training, it uses Real-World Fine-Tuning (collecting a small dataset in the target environment).
+GR00T: relies on System 2 Robustness. Since System 2 processes "concepts" (embeddings) rather than raw pixels for the controller, it is more robust to lighting changes. Post-training is often done in Isaac Lab using "Digital Twins" of the target environment before deploying.
+Comparison: Avoiding Catastrophic Forgetting
+The Problem: When learning Task B, the robot forgets Task A.
+π
+0
+π 
+0
+​	
+ 
+ Solution: LoRA (Low-Rank Adaptation). Instead of changing the main weights, 
+π
+0
+π 
+0
+​	
+ 
+ adds tiny "adapter layers" for the new task. The main brain remains unchanged.
+GR00T Solution: Frozen System 2. The reasoning engine (Eagle-2) is never touched during motor adaptation. This ensures the robot never forgets what an "apple" is, even if it is relearning how to walk.
+LaTeX Code for the New Section
+I recommend inserting this as Part 5 (pushing "Data" to 6 and "XAI" to 7, or merging it into the Data chapter). Here, I present it as a distinct Part 5: Post-Training & Adaptation.
+
+code
+Latex
+% =========================================================
+% PART 5: POST-TRAINING & ADAPTATION
+% =========================================================
+\section{Post-Training \& Adaptation}
+\textit{(Focus: Specializing Generalist Models for Specific Embodiments and Tasks)}
+
+\subsection{The Fine-Tuning Paradigm}
+Foundation models ($\pi_0$, GR00T) are rarely deployed "zero-shot." Post-training is required to adapt the pre-trained knowledge to specific downstream constraints. A key challenge is avoiding \textbf{Catastrophic Forgetting}, where adapting to a new robot or task erases previously learned capabilities.
+
+\subsection{Adaptation in Monolithic Models ($\pi_0$)}
 \begin{itemize}
-    \item \textbf{Mechanism:} A VLA model utilizing \textbf{Flow Matching} (a generalization of diffusion) to output continuous, high-frequency (50Hz) actions.
-    \item \textbf{Relevance:} Represents the current SOTA in general-purpose robot foundation models, moving beyond discrete tokenization toward smooth, continuous control.
-    \item \textbf{Link:} \url{https://arxiv.org/abs/2410.24164}
-    \item \textbf{BibTeX Key:} \texttt{black2024pi0}
+    \item \textbf{Mechanism (LoRA):} Since $\pi_0$ is end-to-end, retraining the full parameter set is computationally prohibitive and prone to forgetting. Adaptation is typically achieved via \textbf{Low-Rank Adaptation (LoRA)}. Small, trainable rank-decomposition matrices are injected into the Transformer layers, while the massive pre-trained backbone remains frozen.
+    \item \textbf{Embodiment Adaptation:} To adapt to a new robot arm, $\pi_0$ typically freezes the VLM vision encoder and fine-tunes only the \textbf{Action Head} (Flow Decoder) and LoRA layers using a mix of the new robot's data and the original Open X dataset (Co-Training).
+    \item \textbf{Task Adaptation:} Uses \textbf{Supervised Fine-Tuning (SFT)} on small, high-quality demonstration datasets (10-50 trajectories) to align the generalist policy with a specific industrial or domestic task.
 \end{itemize}
-\begin{figure}[htbp]
-    \includegraphics[width=0.5\textwidth]{images/black2024pi0.png}
-    \caption{From \cite{black2024pi0} }
-\end{figure}
+
+\subsection{Adaptation in Hierarchical Models (GR00T)}
+\begin{itemize}
+    \item \textbf{Mechanism (Modular Unfreezing):} GR00T leverages its architectural split. For most adaptation scenarios, the \textbf{System 2 (VLM)} remains completely frozen, preserving semantic knowledge (preventing semantic forgetting). Only the \textbf{System 1 (Diffusion Policy)} is updated.
+    \item \textbf{Embodiment Adaptation:} Because the interface is latent embeddings, the ``Body'' (System 1) can be swapped or retrained from scratch for a new humanoid hardware configuration without affecting the ``Brain.'' This decoupling makes GR00T highly portable across different hardware vendors.
+    \item \textbf{Environment Adaptation (Sim-to-Real):} GR00T relies heavily on \textbf{Domain Randomization} within Isaac Lab. Post-training often involves \textbf{Reinforcement Learning (e.g., DPPO)} in a digital twin of the target environment to robustify the System 1 controller against physical disturbances before real-world deployment.
+\end{itemize}
+
+\subsection{Comparison: Managing Plasticity vs. Stability}
+
+\begin{table*}[t] % The asterisk (*) makes it span two columns. [t] places it at the top.
+
+% Set width to \textwidth. 'X' columns automatically calculate the remaining width and wrap text.
+\begin{tabularx}{\textwidth}{|l|X|X|}
+\hline
+\textbf{Feature} & \textbf{Monolithic ($\pi_0$)} & \textbf{Hierarchical (GR00T)} \\ \hline
+\textbf{Adaptation Method} & LoRA / Adapters (Parameter Efficient Fine-Tuning) & Modular Retraining (System 1 only) \\ \hline
+\textbf{New Robot} & Requires token realignment or Action Head tuning & Requires retraining System 1 (Body); System 2 stays fixed \\ \hline
+\textbf{Catastrophic Forgetting} & Mitigated by Replay Buffers and LoRA & Mitigated by Architecture (Frozen System 2) \\ \hline
+\textbf{Primary Training Signal} & Imitation Learning (SFT) & Reinforcement Learning (RL) + Imitation \\ \hline
+\end{tabularx}
+\caption{Post-Training approaches for SOTA Foundation Models.}
+\end{table*}
+
 % ---------------------------------------------------------
-% PART 5
+% PART 6
 % ---------------------------------------------------------
 \section{Explainability (XAI)}
 \textit{Making the Black Box transparent through code, maps, and reasoning.}
@@ -474,7 +572,7 @@ While discussed in Chapter 2, \cite{black2024pi0} ($\pi_0$) can also be viewed a
 \end{figure}
 
 % =========================================================
-% PART 6: THE DATA ENGINE & EVALUATION
+% PART : THE DATA ENGINE & EVALUATION
 % =========================================================
 \section{The Data Engine \& Evaluation}
 \textit{(Focus: Scaling Laws, Datasets, and Benchmarks)}
